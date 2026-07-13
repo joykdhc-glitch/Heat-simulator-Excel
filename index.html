@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>열요금제 비교 시뮬레이터</title>
+  <style>
+    :root{
+      --bg:#f8fafc; --card:#fff; --text:#0f172a; --muted:#64748b; --border:#e2e8f0;
+      --green:#059669; --green50:#ecfdf5; --green100:#d1fae5; --green200:#a7f3d0;
+      --amber:#b45309; --amber50:#fffbeb; --amber200:#fde68a;
+      --red:#dc2626; --blue:#2563eb; --blue50:#eff6ff; --blue200:#bfdbfe;
+      --slate:#334155; --shadow:0 10px 28px rgba(15,23,42,.08);
+    }
+    *{box-sizing:border-box}
+    body{margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans KR",sans-serif; background:var(--bg); color:var(--text)}
+    .wrap{max-width:1240px; margin:0 auto; padding:16px}
+    .header{position:sticky; top:0; z-index:10; margin:0 -16px 16px; padding:0 16px; background:rgba(255,255,255,.88); border-bottom:1px solid var(--border); backdrop-filter:blur(10px)}
+    .header-inner{max-width:1240px; margin:0 auto; padding:12px 0; display:flex; align-items:center; justify-content:space-between; gap:16px}
+    .title-row{display:flex; align-items:center; gap:12px}
+    .app-icon{width:48px; height:48px; border-radius:14px; background:var(--green); color:#fff; display:flex; align-items:center; justify-content:center; font-size:26px; box-shadow:0 8px 20px rgba(5,150,105,.18)}
+    .org{font-size:11px; color:var(--muted)}
+    h1{margin:0; font-size:20px; line-height:1.25}
+    .pill{display:inline-flex; align-items:center; gap:6px; padding:3px 10px; border-radius:999px; background:var(--green50); border:1px solid var(--green200); color:var(--green); font-size:11px; font-weight:700}
+    .mascot-wrap{display:flex; align-items:center; gap:8px}
+    .speech{display:none; border:1px solid var(--green200); background:#fff; border-radius:16px; padding:8px 12px; box-shadow:var(--shadow)}
+    .speech-title{font-size:11px; font-weight:700; color:var(--green)}
+    .speech-text{font-size:11px; color:var(--muted); white-space:nowrap}
+    .mascot{width:96px; height:96px; object-fit:contain; filter:drop-shadow(0 8px 12px rgba(15,23,42,.14))}
+    .intro p{margin:6px 0}
+    .muted{color:var(--muted)}
+    .warn{font-size:12px; color:var(--amber)}
+    .grid{display:grid; grid-template-columns:1fr; gap:16px}
+    .card{background:var(--card); border:1px solid var(--border); border-radius:24px; box-shadow:var(--shadow)}
+    .body{padding:20px}
+    .stack{display:flex; flex-direction:column; gap:14px}
+    .sep{height:1px; background:var(--border)}
+    label{display:block; margin-bottom:6px; font-size:13px; font-weight:600}
+    select, button, input[type="file"]{font:inherit}
+    select{width:100%; border:1px solid var(--border); border-radius:14px; background:#fff; padding:12px 14px; outline:none}
+    button{border:none; border-radius:14px; padding:12px 16px; cursor:pointer}
+    .btn-outline{background:#fff; border:1px solid var(--border)}
+    .btn-year{background:var(--slate); color:#fff}
+    .btn-total{background:var(--green); color:#fff}
+    .btn-row{display:flex; gap:8px; flex-wrap:wrap}
+    .line{display:flex; justify-content:space-between; gap:12px; font-size:14px}
+    .small{font-size:12px}
+    .tiny{font-size:11px}
+    .note{background:#f8fafc; border-radius:18px; padding:16px}
+    .notice{border:1px solid var(--amber200); background:var(--amber50); border-radius:16px; padding:12px}
+    .top{display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap}
+    .view{display:none}
+    .view.active{display:block}
+    .year-card,.month-card{border:1px solid var(--border); border-radius:20px; background:#fff}
+    .year-card{box-shadow:var(--shadow)}
+    .month-card{padding:16px}
+    .year-badge{display:inline-flex; align-items:center; gap:8px; padding:6px 12px; border-radius:14px; border:1px solid var(--green200); background:var(--green50); color:var(--green); font-size:18px; font-weight:800}
+    .year-badge.latest{background:var(--green100)}
+    .latest-chip{font-size:11px; padding:3px 8px; border-radius:8px; background:var(--green); color:#fff; font-weight:700}
+    .month-grid,.cost-grid,.upload-grid{display:grid; grid-template-columns:1fr; gap:12px}
+    .cost-box{background:#f8fafc; border-radius:14px; padding:12px}
+    .right{text-align:right}
+    .ratio-red{color:var(--red); font-weight:700}
+    .badge{display:inline-flex; align-items:center; padding:6px 16px; border-radius:18px; border:1px solid var(--border); font-size:18px; font-weight:700}
+    .badge-blue{background:var(--blue50); color:var(--blue); border-color:var(--blue200)}
+    .badge-gray{background:#f8fafc; color:#475569; border-color:#cbd5e1}
+    .badge-green{background:var(--green50); color:var(--green); border-color:var(--green200)}
+    .upload-card{border:1px dashed #cbd5e1; border-radius:18px; padding:14px; background:#fff; transition:.2s ease}
+    .upload-card.latest-default{border-color:var(--green200); background:var(--green50)}
+    .upload-card.uploaded{border-style:solid}
+    .upload-card.uploaded.latest-slot{border-color:var(--green); background:var(--green50)}
+    .upload-card.uploaded.mid-slot{border-color:var(--blue200); background:var(--blue50)}
+    .upload-card.uploaded.old-slot{border-color:var(--amber200); background:var(--amber50)}
+    .upload-title{display:flex; align-items:center; justify-content:space-between; gap:8px}
+    .upload-name{font-size:14px; font-weight:700}
+    .upload-meta{font-size:12px; color:var(--muted); line-height:1.6}
+    .upload-actions{display:flex; gap:8px; flex-wrap:wrap; margin-top:10px}
+    .status-ok{color:var(--green); font-weight:700}
+    .status-warn{color:var(--amber); font-weight:700}
+    .status-error{color:var(--red); font-weight:700}
+    .empty-state{padding:36px 20px; text-align:center; color:var(--muted); border:1px dashed #cbd5e1; border-radius:20px; background:#fff}
+    .chip{display:inline-flex; align-items:center; gap:6px; font-size:11px; font-weight:700; border:1px solid var(--border); border-radius:999px; padding:4px 10px; background:#fff}
+    @media (min-width: 900px){
+      .grid{grid-template-columns:360px 1fr}
+      .month-grid{grid-template-columns:1fr 1fr 1fr}
+      .cost-grid{grid-template-columns:1fr 1fr 1fr}
+      .upload-grid{grid-template-columns:1fr 1fr 1fr}
+      .speech{display:block}
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="header">
+      <div class="header-inner">
+        <div class="title-row">
+          <div class="app-icon">🧮</div>
+          <div>
+            <div class="org">한국지역난방공사 광교지사</div>
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <h1>열요금제 비교 시뮬레이터</h1>
+              <span class="pill">엑셀 자동계산형</span>
+            </div>
+          </div>
+        </div>
+        <div class="mascot-wrap">
+          <div class="speech">
+            <div class="speech-title">따소미</div>
+            <div class="speech-text" id="speechText">엑셀 파일만 올리면 자동 계산해드려요</div>
+          </div>
+          <img id="mascotImg" class="mascot" src="tasomi.png" alt="따소미 캐릭터" />
+        </div>
+      </div>
+    </div>
+
+    <div class="intro">
+      <p class="muted">고객이 열사용량을 모를 때, 공사 제공 엑셀 파일만 업로드하면 월별 사용량과 요금제를 자동 비교합니다.</p>
+      <p class="warn">※ 본 시뮬레이션 결과는 <b>현재 단가 기준</b>으로 계산된 금액입니다. 과거 연도에는 단가 변동이 있었을 수 있으므로 실제 고지된 열요금과 차이가 발생할 수 있습니다.<br>※ 주거용 오피스텔의 경우 전입세대 비율에 따른 감면은 본 시뮬레이션에 반영되지 않았습니다.</p>
+      <p class="warn" id="headerWarning" style="display:none;"></p>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <div class="body stack">
+          <div>
+            <label for="planKey">계약종별</label>
+            <select id="planKey">
+              <option value="business_heating">업무용(난방용)</option>
+              <option value="public">공공용</option>
+            </select>
+          </div>
+          <div class="sep"></div>
+          <div class="stack small">
+            <div class="line"><span class="muted">단일요금 단가</span><strong id="singleRate"></strong></div>
+            <div class="line"><span class="muted">수요관리형(피크 07~10)</span><strong id="peakRate"></strong></div>
+            <div class="line"><span class="muted">수요관리형(그 외)</span><strong id="offpeakRate"></strong></div>
+          </div>
+          <div class="sep"></div>
+          <div class="stack">
+            <div class="note">
+              <div class="line">
+                <span class="muted">분기점(p*)</span>
+                <strong id="pStarText"></strong>
+              </div>
+              <div class="tiny muted" style="margin-top:8px; line-height:1.6;">
+                p* = (단일단가 − 비피크단가) / (피크단가 − 비피크단가)<br>
+                전체 합산 기준으로 (7~10시 열사용량 ÷ 총 열사용량) 비율이 p*보다 크면 단일요금이 유리합니다.
+              </div>
+            </div>
+            <div class="notice">
+              <div style="font-size:14px; font-weight:700; margin-bottom:6px;">업로드 기준</div>
+              <div class="tiny" style="line-height:1.7; color:var(--amber);">
+                • 공사에서 제공한 엑셀 양식만 업로드해 주세요.<br>
+                • 시트명에서 <b>12월 / 1월 / 2월</b>을 자동 인식합니다.<br>
+                • 현재 양식 기준으로 <b>날짜/시간/열지침량</b> 열을 읽어 자동 계산합니다.
+              </div>
+            </div>
+            <div class="btn-row no-print">
+              <button class="btn-outline" id="resetBtn">업로드 전체 초기화</button>
+            </div>
+            <div class="tiny muted">※ 단위 참고: 1 Gcal = 1,000 Mcal</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="body stack">
+          <div class="top">
+            <div>
+              <div style="font-size:22px; font-weight:700;">엑셀 업로드 결과</div>
+              <div class="muted small">입력 화면 없이 업로드만으로 자동 계산</div>
+            </div>
+            <div class="btn-row no-print">
+              <button id="viewYearBtn" class="btn-year">연도별 보기</button>
+              <button id="viewTotalBtn" class="btn-outline">🌿 전체 결과 보기</button>
+            </div>
+          </div>
+          <div class="upload-grid no-print" id="uploadGrid"></div>
+          <div id="viewYear" class="view active"></div>
+          <div id="viewTotal" class="view"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script>
+    const RATE_TABLE = {
+      business_heating: { name: "업무용(난방용)", single: 145.82, demand_peak: 167.71, demand_offpeak: 138.53 },
+      public: { name: "공공용", single: 127.34, demand_peak: 146.43, demand_offpeak: 120.99 },
+    };
+    const SLOT_COUNT = 3;
+    const MONTHS = [
+      { key: "dec", label: "12월" },
+      { key: "jan", label: "익년 1월" },
+      { key: "feb", label: "익년 2월" },
+    ];
+    const DEFAULT_SLOT_NAMES = ["2025.12월~2026.2월", "2024.12월~2025.2월", "2023.12월~2024.2월"];
+    const state = {
+      planKey: "business_heating",
+      viewMode: "year",
+      uploads: Array.from({ length: SLOT_COUNT }, (_, i) => createEmptyUpload(i + 1)),
+    };
+    function createEmptyUpload(slot){ return { slot, fileName:"", status:"empty", message:"공사 제공 엑셀 파일을 업로드해 주세요.", years:[], meta:[] }; }
+    const $ = (id) => document.getElementById(id);
+    const refs = {
+      planKey: $("planKey"), singleRate: $("singleRate"), peakRate: $("peakRate"), offpeakRate: $("offpeakRate"),
+      pStarText: $("pStarText"), headerWarning: $("headerWarning"), speechText: $("speechText"),
+      uploadGrid: $("uploadGrid"), viewYear: $("viewYear"), viewTotal: $("viewTotal"),
+      viewYearBtn: $("viewYearBtn"), viewTotalBtn: $("viewTotalBtn"), resetBtn: $("resetBtn"), mascotImg: $("mascotImg"),
+    };
+    refs.mascotImg.addEventListener("error", () => { refs.mascotImg.style.display = "none"; });
+
+    function formatNumber(n, digits = 0){
+      if(!Number.isFinite(n)) return "-";
+      return n.toLocaleString(undefined, { minimumFractionDigits: digits, maximumFractionDigits: digits });
+    }
+    function clamp(n,min,max){ return Math.min(max, Math.max(min, n)); }
+    function normalizeName(name){ return String(name || "").replace(/\.xlsx$/i, ""); }
+    function getSlotDisplayName(upload){ return DEFAULT_SLOT_NAMES[(upload.slot || 1) - 1] || `기간 ${upload.slot}`; }
+    function getSlotClass(slot){ return slot === 1 ? "latest-slot" : slot === 2 ? "mid-slot" : "old-slot"; }
+    function parseNonNegNumber(s){
+      const v = Number(String(s).trim());
+      if(!Number.isFinite(v) || v < 0) return { ok:false, value:0 };
+      return { ok:true, value:v };
+    }
+    function computeCosts(totalRaw, peakRaw, rates){
+      const totalParsed = parseNonNegNumber(totalRaw);
+      const peakParsed = parseNonNegNumber(peakRaw);
+      const totalG = totalParsed.ok ? totalParsed.value : 0;
+      const peakG0 = peakParsed.ok ? peakParsed.value : 0;
+      const peakG = clamp(peakG0, 0, totalG);
+      const offpeakG = Math.max(0, totalG - peakG);
+      const totalM = totalG * 1000;
+      const peakM = peakG * 1000;
+      const offpeakM = offpeakG * 1000;
+      const singleGross = totalM * rates.single;
+      const demandGross = peakM * rates.demand_peak + offpeakM * rates.demand_offpeak;
+      return { total: totalG, peak: peakG, offpeak: offpeakG, ratio: totalG > 0 ? peakG / totalG : 0, singleGross, demandGross, diff: singleGross - demandGross, warnings: { capped: peakG0 > totalG && totalG > 0 } };
+    }
+    function parseSeasonYears(name){
+      const nums = String(name || "").match(/[0-9]{4}/g);
+      if(!nums || nums.length < 2) return {};
+      return { startYear:Number(nums[0]), endYear:Number(nums[1]) };
+    }
+    function monthDisplayLabel(yearName, key){
+      const { startYear, endYear } = parseSeasonYears(yearName);
+      if(startYear && endYear){
+        if(key === "dec") return `${startYear}년 12월`;
+        if(key === "jan") return `${endYear}년 1월`;
+        return `${endYear}년 2월`;
+      }
+      return key === "dec" ? "12월" : key === "jan" ? "1월" : "2월";
+    }
+    function compareSentence(diff){
+      const abs = Math.abs(diff);
+      const amount = `${formatNumber(abs, 0)}원`;
+      if(abs === 0) return `두 요금제의 금액이 동일합니다.`;
+      const demandCheaper = diff > 0;
+      const badge = demandCheaper ? '<span class="badge badge-blue">수요관리형</span>' : '<span class="badge badge-gray">단일요금제</span>';
+      return `${badge} 이 ${amount} 더 저렴합니다.`;
+    }
+    function yearBadge(name, latest){
+      return `<span class="year-badge ${latest ? "latest" : ""}">${name}${latest ? '<span class="latest-chip">최신</span>' : ""}</span>`;
+    }
+    function sortYears(items){
+      return [...items].sort((a,b) => {
+        const pa = parseSeasonYears(a.name);
+        const pb = parseSeasonYears(b.name);
+        const aEnd = pa.endYear ?? -Infinity;
+        const bEnd = pb.endYear ?? -Infinity;
+        if(bEnd !== aEnd) return bEnd - aEnd;
+        return (pb.startYear ?? -Infinity) - (pa.startYear ?? -Infinity);
+      });
+    }
+    function extractMonthKey(sheetName){
+      const text = String(sheetName).replace(/\s+/g, "");
+      if(/12월/.test(text)) return "dec";
+      if(/0?1월/.test(text)) return "jan";
+      if(/0?2월/.test(text)) return "feb";
+      return null;
+    }
+    function extractYearNum(sheetName){
+      const m = String(sheetName).match(/(20\d{2})/);
+      return m ? Number(m[1]) : null;
+    }
+    function buildSeasonName(foundMonths){
+      const years = foundMonths.map(x => x.year).filter(Boolean).sort((a,b) => a-b);
+      if(!years.length) return "연도 미인식";
+      const startYear = foundMonths.find(x => x.monthKey === "dec")?.year ?? years[0];
+      const endYear = foundMonths.find(x => x.monthKey === "jan")?.year ?? foundMonths.find(x => x.monthKey === "feb")?.year ?? years[years.length - 1];
+      return `${startYear}.12~${endYear}.02`;
+    }
+    function parseHour(text){
+      if(text == null || text === "") return null;
+      if(typeof text === "number"){
+        if(text >= 0 && text < 1){
+          const totalMinutes = Math.round(text * 24 * 60);
+          return Math.floor(totalMinutes / 60) % 24;
+        }
+        if(text >= 0 && text <= 24) return Math.floor(text);
+      }
+      const raw = String(text).trim();
+      const timeMatch = raw.match(/(오전|오후)?\s*(\d{1,2})(?::(\d{1,2}))?/);
+      if(timeMatch){
+        let hour = Number(timeMatch[2]);
+        const meridiem = timeMatch[1];
+        if(meridiem === "오후" && hour < 12) hour += 12;
+        if(meridiem === "오전" && hour === 12) hour = 0;
+        if(hour >= 0 && hour <= 24) return hour;
+      }
+      const numMatch = raw.match(/(\d{1,2})/);
+      if(numMatch){
+        const hour = Number(numMatch[1]);
+        if(hour >= 0 && hour <= 24) return hour;
+      }
+      return null;
+    }
+    function normalizeDateKey(value){
+      if(value == null || value === "") return null;
+      if(value instanceof Date && !Number.isNaN(value.getTime())) return value.toISOString().slice(0, 10);
+      if(typeof value === "number"){
+        const text = String(Math.trunc(value));
+        if(/^20\d{6}$/.test(text)) return `${text.slice(0,4)}-${text.slice(4,6)}-${text.slice(6,8)}`;
+        return null;
+      }
+      const compact = String(value).replace(/\s+/g, "");
+      if(/^20\d{6}$/.test(compact)) return `${compact.slice(0,4)}-${compact.slice(4,6)}-${compact.slice(6,8)}`;
+      const match = compact.match(/(20\d{2})[^0-9]?(\d{1,2})[^0-9]?(\d{1,2})/);
+      if(match) return `${match[1]}-${String(match[2]).padStart(2, "0")}-${String(match[3]).padStart(2, "0")}`;
+      return null;
+    }
+    function toNumber(value){
+      if(typeof value === "number") return Number.isFinite(value) ? value : NaN;
+      if(typeof value === "string"){
+        const cleaned = value.replace(/,/g, "").trim();
+        return cleaned === "" ? NaN : Number(cleaned);
+      }
+      return NaN;
+    }
+    function findHeaderRow(rows){
+      for(let r = 0; r < Math.min(rows.length, 10); r++){
+        const row = rows[r] || [];
+        const joined = row.map(v => String(v ?? "")).join("|");
+        if(joined.includes("날짜") && joined.includes("시간") && joined.includes("열지침량")) return r;
+      }
+      return -1;
+    }
+    function detectColumns(rows){
+      const headerRowIndex = findHeaderRow(rows);
+      let dateCol = 0, hourCol = 1, heatCol = 2;
+      let startRowIndex = 0;
+
+      if(headerRowIndex >= 0){
+        const header = rows[headerRowIndex] || [];
+        header.forEach((cell, idx) => {
+          const t = String(cell ?? "").replace(/\s+/g, "");
+          if(t.includes("날짜") || t.includes("일자")) dateCol = idx;
+          if(t.includes("시간") || t.includes("시각")) hourCol = idx;
+          if(t.includes("열지침량")) heatCol = idx;
+        });
+        startRowIndex = headerRowIndex + 1;
+      }
+
+      for(let i = startRowIndex; i < rows.length; i++){
+        const row = rows[i] || [];
+        if(normalizeDateKey(row[dateCol]) && Number.isFinite(parseHour(row[hourCol])) && Number.isFinite(toNumber(row[heatCol]))){
+          startRowIndex = i;
+          break;
+        }
+      }
+      return { headerRowIndex, startRowIndex, dateCol, hourCol, heatCol, method: headerRowIndex >= 0 ? "header-fixed" : "default-fixed" };
+    }
+    function isTimestampInMonth(ts, monthKey) {
+      if(!monthKey) return true;
+      const m = ts.getMonth(); // 0 = Jan, 11 = Dec
+      const d = ts.getDate();
+      const h = ts.getHours();
+      if (monthKey === "dec") {
+        if (m === 11) return true;
+        if (m === 0 && d === 1 && h === 0) return true; // Jan 1st 00:00 (Dec 31st 24:00)
+      } else if (monthKey === "jan") {
+        if (m === 0) return true;
+        if (m === 1 && d === 1 && h === 0) return true; // Feb 1st 00:00 (Jan 31st 24:00)
+      } else if (monthKey === "feb") {
+        if (m === 1) return true;
+        if (m === 2 && d === 1 && h === 0) return true; // Mar 1st 00:00 (Feb 28/29th 24:00)
+      }
+      return false;
+    }
+    function parseSheetUsage(ws, sheetName){
+      const rows = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: null });
+      const detected = detectColumns(rows);
+      const monthKey = extractMonthKey(sheetName);
+      const records = [];
+
+      for(let i = detected.startRowIndex; i < rows.length; i++){
+        const row = rows[i] || [];
+        const dateKey = normalizeDateKey(row[detected.dateCol]);
+        const hour = parseHour(row[detected.hourCol]);
+        const heat = toNumber(row[detected.heatCol]);
+
+        if(!dateKey || !Number.isFinite(hour) || !Number.isFinite(heat)) continue;
+        if(hour < 0 || hour > 24) continue;
+
+        // Parse dateKey (YYYY-MM-DD)
+        const parts = dateKey.split("-");
+        const rYear = Number(parts[0]);
+        const rMonth = Number(parts[1]);
+        const rDay = Number(parts[2]);
+
+        // Construct exact timestamp
+        let timestamp;
+        if(hour === 24){
+          timestamp = new Date(rYear, rMonth - 1, rDay + 1, 0, 0, 0);
+        } else {
+          timestamp = new Date(rYear, rMonth - 1, rDay, hour, 0, 0);
+        }
+
+        // Filter by target month
+        if(isTimestampInMonth(timestamp, monthKey)){
+          records.push({ timestamp, dateKey, hour, heat });
+        }
+      }
+
+      if(records.length === 0){
+        throw new Error(`${sheetName} 시트에서 유효한 시간대별 열지침량 데이터를 찾지 못했습니다.`);
+      }
+
+      // Sort chronologically
+      records.sort((a, b) => a.timestamp - b.timestamp);
+
+      const startHeat = records[0].heat;
+      const endHeat = records[records.length - 1].heat;
+      const totalUsage = Math.max(0, endHeat - startHeat);
+
+      const perDate = new Map();
+      let minVal = Infinity, maxVal = -Infinity;
+      
+      records.forEach(rec => {
+        minVal = Math.min(minVal, rec.heat);
+        maxVal = Math.max(maxVal, rec.heat);
+        if(!perDate.has(rec.dateKey)) perDate.set(rec.dateKey, {});
+        perDate.get(rec.dateKey)[rec.hour] = rec.heat;
+      });
+
+      let peakSum = 0, dayCount = 0;
+      perDate.forEach((hours) => {
+        if(Number.isFinite(hours[7]) && Number.isFinite(hours[10])){
+          peakSum += Math.max(0, hours[10] - hours[7]);
+          dayCount++;
+        }
+      });
+
+      return { total: Math.max(0, +totalUsage.toFixed(1)), peak: +peakSum.toFixed(1), days: dayCount, rows: records.length, detected };
+    }
+    function parseWorkbook(fileName, workbook){
+      const months = { dec:null, jan:null, feb:null };
+      const foundMonths = [];
+      const meta = [];
+      workbook.SheetNames.forEach((sheetName) => {
+        const monthKey = extractMonthKey(sheetName);
+        if(!monthKey) return;
+        const parsed = parseSheetUsage(workbook.Sheets[sheetName], sheetName);
+        months[monthKey] = { total: parsed.total, peak: parsed.peak, sheetName };
+        foundMonths.push({ monthKey, year: extractYearNum(sheetName), sheetName });
+        meta.push(`${sheetName}: 총 ${parsed.total} Gcal / 7~10시 ${parsed.peak} Gcal · 인식열(날짜 ${parsed.detected.dateCol + 1}, 시간 ${parsed.detected.hourCol + 1}, 열지침 ${parsed.detected.heatCol + 1}, ${parsed.detected.method})`);
+      });
+      if(!foundMonths.length) throw new Error("12월/1월/2월 시트를 찾지 못했습니다.");
+      return {
+        name: buildSeasonName(foundMonths),
+        sourceName: normalizeName(fileName),
+        months: {
+          dec: months.dec || { total: 0, peak: 0, sheetName: "없음" },
+          jan: months.jan || { total: 0, peak: 0, sheetName: "없음" },
+          feb: months.feb || { total: 0, peak: 0, sheetName: "없음" },
+        },
+        monthCount: foundMonths.length,
+        meta,
+      };
+    }
+    async function handleFileChange(slotIndex, file){
+      if(!file){ state.uploads[slotIndex] = createEmptyUpload(slotIndex + 1); render(); return; }
+      if(typeof XLSX === "undefined"){
+        state.uploads[slotIndex] = { slot: slotIndex + 1, fileName: file.name, status:"error", message:"엑셀 라이브러리를 불러오지 못했습니다. 인터넷 연결 상태를 확인해 주세요.", years:[], meta:[] };
+        render(); return;
+      }
+      state.uploads[slotIndex] = { slot: slotIndex + 1, fileName: file.name, status:"loading", message:"회사 제공 양식 기준으로 파일을 분석하는 중입니다...", years:[], meta:[] };
+      render();
+      try{
+        const buffer = await file.arrayBuffer();
+        const workbook = XLSX.read(buffer, { type: "array" });
+        const season = parseWorkbook(file.name, workbook);
+        state.uploads[slotIndex] = { slot: slotIndex + 1, fileName: file.name, status:"ok", message:`${season.monthCount}개 시트를 분석했습니다.`, years:[season], meta:season.meta };
+        switchToTotalViewIfReady();
+      }catch(error){
+        state.uploads[slotIndex] = { slot: slotIndex + 1, fileName: file.name, status:"error", message:error?.message || "파일 분석 중 오류가 발생했습니다.", years:[], meta:[] };
+      }
+      render();
+    }
+    function clearUpload(slotIndex){ state.uploads[slotIndex] = createEmptyUpload(slotIndex + 1); render(); }
+    function switchToTotalViewIfReady(){ if(state.uploads.some(x => x.status === "ok" && x.years.length > 0)) state.viewMode = "total"; }
+    function getComputedDataset(){
+      const rates = RATE_TABLE[state.planKey];
+      const denom = rates.demand_peak - rates.demand_offpeak;
+      const pStar = denom !== 0 ? (rates.single - rates.demand_offpeak) / denom : NaN;
+      const perYear = state.uploads.flatMap(upload => upload.years.map(y => ({ ...y, uploadName: getSlotDisplayName(upload), slot: upload.slot }))).map((y) => {
+        const perMonth = {};
+        MONTHS.forEach(({key}) => { const m = y.months[key] || { total:0, peak:0 }; perMonth[key] = computeCosts(m.total, m.peak, rates); });
+        const sum = { total:0, peak:0, singleGross:0, demandGross:0, anyCapped:false };
+        MONTHS.forEach(({key}) => { const c = perMonth[key]; sum.total += c.total; sum.peak += c.peak; sum.singleGross += c.singleGross; sum.demandGross += c.demandGross; sum.anyCapped ||= c.warnings.capped; });
+        const ratio = sum.total > 0 ? sum.peak / sum.total : 0;
+        return { ...y, perMonth, sum: { ...sum, ratio, diff: sum.singleGross - sum.demandGross } };
+      });
+      const includedYears = perYear.filter(y => y.sum.total > 0 || y.sum.peak > 0);
+      const total = { total:0, peak:0, singleGross:0, demandGross:0, anyCapped:false };
+      includedYears.forEach((y) => { total.total += y.sum.total; total.peak += y.sum.peak; total.singleGross += y.sum.singleGross; total.demandGross += y.sum.demandGross; total.anyCapped ||= y.sum.anyCapped; });
+      total.ratio = total.total > 0 ? total.peak / total.total : 0;
+      total.diff = total.singleGross - total.demandGross;
+      total.recommended = !Number.isFinite(pStar) || includedYears.length === 0 ? "-" : total.ratio > pStar ? "단일요금제 유리" : total.ratio < pStar ? "수요관리형 유리" : "동일";
+      return { rates, pStar, perYear: sortYears(includedYears), total };
+    }
+    function bindUploadInputs(){
+      document.querySelectorAll("input[data-slot]").forEach((input) => {
+        input.addEventListener("change", (e) => handleFileChange(Number(e.currentTarget.dataset.slot), e.currentTarget.files?.[0]));
+      });
+      document.querySelectorAll("button[data-clear-slot]").forEach((button) => {
+        button.addEventListener("click", (e) => clearUpload(Number(e.currentTarget.dataset.clearSlot)));
+      });
+    }
+    function renderUploads(){
+      refs.uploadGrid.innerHTML = state.uploads.map((upload, idx) => {
+        const statusHtml = upload.status === "ok" ? `<span class="status-ok">분석 완료</span>` : upload.status === "error" ? `<span class="status-error">분석 실패</span>` : upload.status === "loading" ? `<span class="status-warn">분석 중</span>` : `<span class="status-warn">대기</span>`;
+        const cardClass = ["upload-card"];
+        if(!upload.fileName && idx === 0) cardClass.push("latest-default");
+        if(upload.status === "ok") cardClass.push("uploaded", getSlotClass(upload.slot));
+        return `
+          <div class="${cardClass.join(" ")}">
+            <div class="upload-title">
+              <div class="upload-name">${getSlotDisplayName(upload)}</div>
+              ${statusHtml}
+            </div>
+            <div class="upload-meta" style="margin-top:8px;">${upload.message}</div>
+            ${upload.fileName ? `<div class="upload-meta" style="margin-top:8px;">업로드 파일: ${normalizeName(upload.fileName)}</div>` : ""}
+            ${upload.meta.length ? `<div class="upload-meta" style="margin-top:8px;">${upload.meta.map(x => `• ${x}`).join("<br>")}</div>` : ""}
+            <div class="upload-actions">
+              <input type="file" accept=".xlsx,.xls" data-slot="${idx}" />
+              <button type="button" class="btn-outline" data-clear-slot="${idx}">지우기</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+      bindUploadInputs();
+    }
+    function render(){
+      const computed = getComputedDataset();
+      refs.speechText.textContent = computed.perYear.length === 0 ? "엑셀 파일만 올리면 자동 계산해드려요" : state.viewMode === "year" ? "업로드 결과를 연도별로 보여드릴게요" : computed.total.recommended === "수요관리형 유리" ? "수요관리형이 더 유리해요" : computed.total.recommended === "단일요금제 유리" ? "단일요금제가 더 유리해요" : "전체 결과를 확인해보세요";
+      refs.planKey.value = state.planKey;
+      refs.singleRate.textContent = `${formatNumber(computed.rates.single * 1000, 2)} 원/Gcal`;
+      refs.peakRate.textContent = `${formatNumber(computed.rates.demand_peak * 1000, 2)} 원/Gcal`;
+      refs.offpeakRate.textContent = `${formatNumber(computed.rates.demand_offpeak * 1000, 2)} 원/Gcal`;
+      refs.pStarText.textContent = `${formatNumber(computed.pStar * 100, 2)}%`;
+      renderUploads();
+
+      const hasError = state.uploads.some(x => x.status === "error");
+      refs.headerWarning.style.display = hasError ? "block" : "none";
+      refs.headerWarning.textContent = hasError ? "일부 파일은 양식 또는 시트명이 달라 분석에 실패했습니다. 현재 버전은 회사 예시 양식의 날짜/시간/열지침량 구조를 기준으로 읽습니다." : "";
+
+      refs.viewYear.classList.toggle("active", state.viewMode === "year");
+      refs.viewTotal.classList.toggle("active", state.viewMode === "total");
+      refs.viewYearBtn.className = state.viewMode === "year" ? "btn-year" : "btn-outline";
+      refs.viewTotalBtn.className = state.viewMode === "total" ? "btn-total" : "btn-outline";
+
+      if(computed.perYear.length === 0){
+        refs.viewYear.innerHTML = `<div class="empty-state">업로드된 엑셀 파일이 없습니다.<br>위 업로드 영역에 공사 제공 엑셀 파일을 넣어주세요.</div>`;
+        refs.viewTotal.innerHTML = `<div class="empty-state">파일 업로드 후 전체 결과가 표시됩니다.</div>`;
+        return;
+      }
+
+      refs.viewYear.innerHTML = computed.perYear.map((year, orderIdx) => `
+        <div class="year-card">
+          <div class="body">
+            <div class="top" style="margin-bottom:12px;">
+              <div>
+                ${yearBadge(year.name, orderIdx === 0)}
+                <div style="margin-top:6px;"><span class="chip">기준기간: ${year.uploadName}</span></div>
+              </div>
+              <div class="right">
+                <div class="tiny muted">연도 합산 결과</div>
+                <div>${compareSentence(year.sum.diff)}</div>
+                <div class="tiny muted" style="margin-top:6px;">수요관리시간대(오전 7~10시) 사용비중: <span class="${year.sum.ratio >= computed.pStar ? "ratio-red" : ""}">${formatNumber(year.sum.ratio * 100, 1)}%</span></div>
+              </div>
+            </div>
+            <div class="stack">
+              ${MONTHS.map(({key}) => {
+                const c = year.perMonth[key];
+                const month = year.months[key];
+                return `
+                  <div class="month-card">
+                    <div class="top" style="margin-bottom:12px;">
+                      <div>
+                        <div style="font-size:14px; font-weight:700;">${monthDisplayLabel(year.name, key)}</div>
+                        <div class="tiny muted">기준 시트: ${month.sheetName || "없음"}</div>
+                      </div>
+                      <div class="right">
+                        <div class="tiny muted">월별 결과</div>
+                        <div class="small" style="font-weight:700;">${compareSentence(c.diff)}</div>
+                      </div>
+                    </div>
+                    <div class="month-grid">
+                      <div class="cost-box"><div class="tiny muted">총 열사용량</div><div style="font-weight:700;">${formatNumber(c.total, 1)} Gcal</div></div>
+                      <div class="cost-box"><div class="tiny muted">7~10시 열사용량</div><div style="font-weight:700;">${formatNumber(c.peak, 1)} Gcal</div></div>
+                      <div class="cost-box"><div class="tiny muted">수요관리시간대 사용비중</div><div class="${c.ratio >= computed.pStar ? "ratio-red" : ""}">${formatNumber(c.ratio * 100, 1)}%</div></div>
+                    </div>
+                    <div class="cost-grid" style="margin-top:12px;">
+                      <div class="cost-box"><div class="tiny muted">단일요금제 (VAT별도)</div><div style="font-weight:700;">${formatNumber(c.singleGross, 0)}원</div></div>
+                      <div class="cost-box"><div class="tiny muted">수요관리형 (VAT별도)</div><div style="font-weight:700;">${formatNumber(c.demandGross, 0)}원</div></div>
+                      <div class="cost-box"><div class="tiny muted">절감 효과</div><div style="font-weight:700;">${formatNumber(Math.abs(c.diff), 0)}원</div></div>
+                    </div>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          </div>
+        </div>
+      `).join("");
+
+      const totalBadge = computed.total.recommended === "수요관리형 유리" ? '<span class="badge badge-blue">수요관리형</span>' : computed.total.recommended === "단일요금제 유리" ? '<span class="badge badge-gray">단일요금제</span>' : `<span class="badge badge-green">${computed.total.recommended}</span>`;
+      refs.viewTotal.innerHTML = `
+        <div class="note">
+          <div style="font-size:14px; font-weight:700; margin-bottom:6px;">업로드 전체 기준 추천 요금제</div>
+          <div class="top">
+            <div style="font-size:24px; font-weight:700;">${totalBadge}</div>
+            <div class="right">
+              <div class="tiny muted">전체 합산 결과</div>
+              <div>${compareSentence(computed.total.diff)}</div>
+            </div>
+          </div>
+          <div class="tiny muted" style="margin-top:8px;">합산 기준 수요관리시간대(오전 7~10시) 사용비중: <span class="${computed.total.ratio >= computed.pStar ? "ratio-red" : ""}">${formatNumber(computed.total.ratio * 100, 1)}%</span> · 분기점(p*): ${formatNumber(computed.pStar * 100, 2)}%</div>
+        </div>
+        ${computed.perYear.map((y, orderIdx) => `
+          <div class="year-card">
+            <div class="body">
+              <div class="top">
+                <div>
+                  ${yearBadge(y.name, orderIdx === 0)}
+                  <div class="tiny muted" style="margin-top:6px;">기준기간: ${y.uploadName}</div>
+                  <div class="tiny muted" style="margin-top:4px;">수요관리시간대 사용비중: ${formatNumber(y.sum.ratio * 100, 1)}%</div>
+                </div>
+                <div class="right">${compareSentence(y.sum.diff)}</div>
+              </div>
+              <div class="month-grid" style="margin-top:12px;">
+                <div class="cost-box"><div class="tiny muted">단일요금제 (VAT별도)</div><div style="font-weight:700;">${formatNumber(y.sum.singleGross, 0)}원</div></div>
+                <div class="cost-box"><div class="tiny muted">수요관리형 (VAT별도)</div><div style="font-weight:700;">${formatNumber(y.sum.demandGross, 0)}원</div></div>
+                <div class="cost-box"><div class="tiny muted">연도 총 열사용량</div><div style="font-weight:700;">${formatNumber(y.sum.total, 1)} Gcal</div></div>
+              </div>
+            </div>
+          </div>
+        `).join("")}
+      `;
+    }
+    refs.planKey.addEventListener("change", (e) => { state.planKey = e.target.value; render(); });
+    refs.viewYearBtn.addEventListener("click", () => { state.viewMode = "year"; render(); });
+    refs.viewTotalBtn.addEventListener("click", () => { state.viewMode = "total"; render(); });
+    refs.resetBtn.addEventListener("click", () => { state.viewMode = "year"; state.uploads = Array.from({ length: SLOT_COUNT }, (_, i) => createEmptyUpload(i + 1)); render(); });
+    render();
+  </script>
+</body>
+</html>

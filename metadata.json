@@ -1,0 +1,8 @@
+{
+  "name": "열요금제 비교 시뮬레이터",
+  "description": "공사 제공 엑셀 파일 업로드를 통해 월별 사용량과 요금제를 자동 비교하는 열요금제 비교 시뮬레이터",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
